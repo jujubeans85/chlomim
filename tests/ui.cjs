@@ -1,6 +1,6 @@
 const vm = require('node:vm'), fs = require('node:fs'), assert = require('node:assert/strict');
 const commands = require('../studio/command-builder.js');
-const ids = ['toast','shell-panel','source-url','generated-command','copy-command','clean-link','playlist-mode','file-path','csv-input','save-script','save-links','batch-status','batch-errors','folder-label','check-command','script-run'];
+const ids = ['toast','shell-panel','source-url','generated-command','copy-command','clean-link','playlist-mode','youtube-cookies','file-path','csv-input','save-script','save-links','batch-status','batch-errors','folder-label','check-command','script-run'];
 function element() {
   return {value:'', checked:false, textContent:'', disabled:false, hidden:false, listeners:{}, attributes:{},
     classList:{add(){},remove(){},toggle(){},contains(){return false}},
@@ -27,7 +27,35 @@ const actionIds=['copy-command','clean-link','save-script','save-links'];
 function disabled(expected){for(const id of actionIds)assert.equal(elements[id].disabled,expected,id)}
 (async()=>{
   disabled(true);
+  const cookies = elements['youtube-cookies'];
+  const youtube = 'https://youtu.be/BaW_jenozKc';
+  assert.equal(cookies.disabled, true);
+  input(youtube);
+  assert.equal(cookies.disabled, false);
+  assert.equal(cookies.checked, false);
+  assert(!elements['generated-command'].textContent.includes('--cookies'));
+  cookies.checked = true;
+  cookies.listeners.change();
+  const authenticated = commands.build(youtube, 'MP3', false, true);
+  assert(authenticated.includes('--cookies'));
+  assert.equal(elements['generated-command'].textContent, authenticated);
+  await elements['copy-command'].listeners.click();
+  assert.equal(copied, authenticated);
+  elements['save-script'].listeners.click();
+  assert.equal(await blobs.at(-1).text(), commands.script(youtube, 'MP3', false, true));
+
+  for (const nextInput of [youtube + '\nhttps://example.test/song', youtube + '\ninvalid']) {
+    input(nextInput);
+    assert.equal(cookies.disabled, true);
+    assert.equal(cookies.checked, false);
+    input(youtube);
+    assert.equal(cookies.checked, false);
+    cookies.checked = true;
+    cookies.listeners.change();
+  }
   input(links(30).concat(links(2)).join('\n'));
+  assert.equal(cookies.disabled, true);
+  assert.equal(cookies.checked, false);
   disabled(false);
   assert.match(elements['batch-status'].textContent,/32 \/ 200 links · 30 unique · 2 duplicates/);
   elements['clean-link'].listeners.click();

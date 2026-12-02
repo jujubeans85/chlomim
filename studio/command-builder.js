@@ -37,7 +37,11 @@
     if (result.errors.length) throw new Error(result.errors.join('\n'));
     return result.urls;
   }
-  function build(text, format = 'MP3', playlist = false) {
+  function isYouTubeUrl(url) {
+    const host = new URL(url).hostname.toLowerCase().replace(/\.$/, '');
+    return host === 'youtu.be' || /(?:^|\.)youtube(?:-nocookie)?\.com$/.test(host);
+  }
+  function build(text, format = 'MP3', playlist = false, useYoutubeCookies = false) {
     const options = {
       MP3: '-x --audio-format mp3 --audio-quality 0',
       WAV: '-x --audio-format wav',
@@ -46,10 +50,17 @@
     };
     if (!Object.hasOwn(options, format)) throw new Error('Choose a supported format.');
     const folder = format === 'VIDAUD' ? 'VIDEO' : format;
-    return `yt-dlp --no-abort-on-error --continue --retries 3 --fragment-retries 3 --no-overwrites ${playlist ? '--yes-playlist' : '--no-playlist'} ${options[format]} -o "$HOME/Documents/CRATE/${folder}/%(title)s [%(id)s].%(ext)s" -- ${urls(text).map(quote).join(' ')}`;
+    const links = urls(text);
+    const youtubeCount = links.filter(isYouTubeUrl).length;
+    const args = ['yt-dlp --no-abort-on-error --continue --retries 3 --fragment-retries 3 --no-overwrites'];
+    if (youtubeCount) args.push('--sleep-requests 1 --sleep-interval 5');
+    if (useYoutubeCookies && youtubeCount === links.length) args.push('--cookies "$HOME/Documents/youtube-cookies.txt"');
+    args.push(playlist ? '--yes-playlist' : '--no-playlist', options[format],
+      `-o "$HOME/Documents/CRATE/${folder}/%(title)s [%(id)s].%(ext)s"`, '--', ...links.map(quote));
+    return args.join(' ');
   }
-  function script(text, format = 'MP3', playlist = false) {
-    const command = build(text, format, playlist);
+  function script(text, format = 'MP3', playlist = false, useYoutubeCookies = false) {
+    const command = build(text, format, playlist, useYoutubeCookies);
     return `#!/bin/sh\n# Cans: ${urls(text).length} URLs, ${format}. Run in a-Shell with yt-dlp and ffmpeg installed.\n# Downloads continue past unavailable items; review any errors in a-Shell.\n# Existing files are not overwritten.\n${command}\n`;
   }
   function csv(text) {
@@ -69,7 +80,7 @@
     if (!found.length) throw new Error('No web links found in the CSV.');
     return urls(found.join('\n'));
   }
-  const api = { MAX_URLS, cleanUrl, quote, inspect, urls, build, script, csv };
+  const api = { MAX_URLS, cleanUrl, quote, inspect, urls, isYouTubeUrl, build, script, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CansCommands = api;
 })(globalThis);

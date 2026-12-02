@@ -8,6 +8,8 @@ const saveScriptButton = document.getElementById('save-script');
 const saveLinksButton = document.getElementById('save-links');
 const batchStatus = document.getElementById('batch-status');
 const batchErrors = document.getElementById('batch-errors');
+const youtubeCookies = document.getElementById('youtube-cookies');
+const playlistMode = document.getElementById('playlist-mode');
 
 let selectedFormat = 'MP3';
 
@@ -27,6 +29,8 @@ function showToast(message) {
 function buildCommand() {
   const batch = CansCommands.inspect(sourceInput.value);
   const ready = batch.count > 0 && batch.errors.length === 0;
+  youtubeCookies.disabled = !ready || !batch.urls.every(CansCommands.isYouTubeUrl);
+  if (youtubeCookies.disabled) youtubeCookies.checked = false;
   batchStatus.textContent = `${batch.count} / ${CansCommands.MAX_URLS} links · ${batch.urls.length} unique` +
     (batch.duplicates ? ` · ${batch.duplicates} duplicate${batch.duplicates === 1 ? '' : 's'}` : '') +
     (batch.errors.length ? ' · fix the entries below' : ready ? ' · ready' : ' · paste your batch');
@@ -40,7 +44,7 @@ function buildCommand() {
   document.getElementById('check-command').textContent = `ls -lh "$HOME/Documents/CRATE/${folder}"`;
   document.getElementById('script-run').textContent = 'sh ' + scriptFilename();
   try {
-    const command = CansCommands.build(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked);
+    const command = CansCommands.build(sourceInput.value, selectedFormat, playlistMode.checked, youtubeCookies.checked);
     generatedCommand.textContent = command;
     return command;
   } catch (error) {
@@ -142,7 +146,7 @@ function bootChlomimCommandHelper() {
   saveScriptButton.addEventListener('click', () => {
     if (!buildCommand()) return;
     try {
-      saveTextFile(scriptFilename(), CansCommands.script(sourceInput.value, selectedFormat, document.getElementById('playlist-mode').checked), 'text/plain;charset=utf-8');
+      saveTextFile(scriptFilename(), CansCommands.script(sourceInput.value, selectedFormat, playlistMode.checked, youtubeCookies.checked), 'text/plain;charset=utf-8');
       showToast('Script ready — save to a-Shell, then run it');
     } catch (error) { showToast('Could not save script: ' + error.message); }
   });
@@ -161,7 +165,8 @@ function bootChlomimCommandHelper() {
     });
   }
 
-  document.getElementById('playlist-mode').addEventListener('change', buildCommand);
+  playlistMode.addEventListener('change', buildCommand);
+  youtubeCookies.addEventListener('change', buildCommand);
   document.getElementById('csv-input').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;

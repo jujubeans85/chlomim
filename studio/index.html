@@ -69,7 +69,8 @@
     <p class="helper-note">This page prepares the batch; media downloads run in a-Shell with yt-dlp and ffmpeg installed.</p>
     <details class="helper-note">
       <summary>YouTube returned 429 or asked me to sign in</summary>
-      <p>Stop the batch. In a-Shell, run <code>pip install --upgrade yt-dlp</code>. Open the original link in Safari and complete any verification YouTube offers. Give the rate limit time to clear, then try one link.</p>
+      <p>Stop the batch. If a-Shell says yt-dlp is out of date, run <code>pip install --disable-pip-version-check --upgrade yt-dlp</code>. Check the installed version with <code>yt-dlp --version</code>.</p>
+      <p>Open the original link in Safari and complete any verification YouTube offers. Give the rate limit time to clear, then try one link.</p>
       <p>If a-Shell still asks you to sign in, save your own YouTube cookies in Netscape format as <code>youtube-cookies.txt</code> in Files → On My iPad → a-Shell. Keep this sign-in file private. <a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies">yt-dlp cookie export instructions</a></p>
       <label><input id="youtube-cookies" type="checkbox" disabled autocomplete="off"> Use my local YouTube cookies file</label>
       <p>Available for YouTube-only batches. Once the file is in place, tick the box and copy the command again.</p>
@@ -98,7 +99,7 @@
     <b>Troubleshooting</b>
     <code>If a URL fails, check the complete original link; keep video and playlist IDs.
 If a file is missing, check the selected CRATE folder and a-Shell’s errors.
-If yt-dlp is missing, run: pip install --upgrade yt-dlp
+If yt-dlp is missing, run: pip install --disable-pip-version-check --upgrade yt-dlp
 If shell gets weird, cancel and return to prompt before pasting again</code>
 
     <p class="legal-note">Personal/permitted media only. Commands and scripts run only when you start them in a-Shell.</p>

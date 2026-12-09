@@ -16,10 +16,14 @@
     return url.href;
   }
   function quote(value) { return "'" + String(value).replace(/'/g, "'\"'\"'") + "'"; }
+  function normalizeBatch(text) {
+    // Recover encoded line breaks only at a boundary before a new web address.
+    return String(text).replace(/(?:%0d%0a|%0a|%0d)(?=https?:\/\/)/gi, '\n');
+  }
   function inspect(text) {
     const result = { urls: [], errors: [], count: 0, duplicates: 0 };
     const seen = new Set();
-    String(text).split(/\r?\n/).forEach((line, index) => {
+    normalizeBatch(text).split(/\r\n?|\n/).forEach((line, index) => {
       if (!line.trim()) return;
       result.count++;
       try {
@@ -69,7 +73,7 @@
     if (!found.length) throw new Error('No web links found in the CSV.');
     return urls(found.join('\n'));
   }
-  const api = { MAX_URLS, cleanUrl, quote, inspect, urls, build, script, csv };
+  const api = { MAX_URLS, normalizeBatch, cleanUrl, quote, inspect, urls, build, script, csv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CansCommands = api;
 })(globalThis);

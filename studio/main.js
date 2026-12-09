@@ -108,7 +108,16 @@ function bootChlomimCommandHelper() {
     });
   });
 
-  sourceInput?.addEventListener('input', buildCommand);
+  sourceInput?.addEventListener('input', () => {
+    const value = sourceInput.value;
+    const lines = CansCommands.normalizeBatch(value);
+    if (lines !== value) {
+      const caret = CansCommands.normalizeBatch(value.slice(0, sourceInput.selectionStart)).length;
+      sourceInput.value = lines;
+      sourceInput.setSelectionRange(caret, caret);
+    }
+    buildCommand();
+  });
 
   cleanLinkButton?.addEventListener('click', () => {
     if (!sourceInput) return;
